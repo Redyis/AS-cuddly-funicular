@@ -1,5 +1,6 @@
 package com.redyis.as_cuddly_funicular.presentation.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,44 +29,66 @@ fun AppDetailsScreen(
     viewModel: AppDetailsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val contentState = state as? AppDetailsState.Content
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-    ) {
-        Text(
-            text = "Карточка приложения",
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(16.dp)
-        )
+    Box(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                text = "Карточка приложения",
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(16.dp)
+            )
 
-        AppDetailsHeader()
+            AppDetailsHeader()
 
+            if (contentState != null) {
+                InstallButton(
+                    installState = contentState.installState,
+                    onClick = { viewModel.onInstallClick() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                )
+            }
 
-        if (state is AppDetailsState.Content) {
-            val contentState = state as AppDetailsState.Content
-            InstallButton(
-                installState = contentState.installState,
-                onClick = { viewModel.onInstallClick() },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            AppDescription(
+                description = "Легендарный рейд героев...",
+                collapsed = false,
+                modifier = Modifier.padding(horizontal = 16.dp),
+                onReadMoreClick = {}
+            )
+
+            if (contentState != null && contentState.screenshots.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(24.dp))
+                ScreenshotsBlock(
+                    screenshots = contentState.screenshots,
+                    onScreenshotClick = { index -> viewModel.openScreenshot(index) }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            ShowcaseBlock(
+                apps = apps,
+                onAppClick = { onShowcaseAppClick() }
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        AppDescription(
-            description = "Легендарный рейд героев...",
-            collapsed = false,
-            modifier = Modifier.padding(horizontal = 16.dp),
-            onReadMoreClick = {}
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        ShowcaseBlock(
-            apps = apps,
-            onAppClick = { onShowcaseAppClick() }
-        )
+        // Overlay for Fullscreen Screenshot Viewer
+        if (contentState != null && contentState.selectedScreenshotIndex != null) {
+            FullscreenScreenshotViewer(
+                screenshots = contentState.screenshots,
+                currentIndex = contentState.selectedScreenshotIndex,
+                onPreviousClick = { viewModel.previousScreenshot() },
+                onNextClick = { viewModel.nextScreenshot() },
+                onClose = { viewModel.closeScreenshot() }
+            )
+        }
     }
 }

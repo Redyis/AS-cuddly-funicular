@@ -2,7 +2,9 @@ package com.redyis.as_cuddly_funicular.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.redyis.as_cuddly_funicular.R
 import com.redyis.as_cuddly_funicular.domain.model.AppItem
+import com.redyis.as_cuddly_funicular.domain.model.ScreenshotItem
 import com.redyis.as_cuddly_funicular.domain.repository.AppDetailsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -27,7 +29,9 @@ sealed interface AppDetailsState {
     data class Content(
         val app: AppItem,
         val installState: InstallState = InstallState.NotInstalled,
-        val isInWishlist: Boolean = false
+        val isInWishlist: Boolean = false,
+        val screenshots: List<ScreenshotItem> = emptyList(),
+        val selectedScreenshotIndex: Int? = null
     ) : AppDetailsState
 }
 
@@ -44,8 +48,36 @@ class AppDetailsViewModel @Inject constructor(
 
     fun setApp(app: AppItem) {
         appId = app.id
-        _state.value = AppDetailsState.Content(app = app)
+        val screenshots = getScreenshotsForApp(app.id)
+        _state.value = AppDetailsState.Content(
+            app = app,
+            screenshots = screenshots,
+            selectedScreenshotIndex = null
+        )
         observeAppDetails()
+    }
+
+    private fun getScreenshotsForApp(id: String): List<ScreenshotItem> {
+        return when (id) {
+            "1", "" -> listOf(
+                ScreenshotItem.Resource(R.drawable.vk_play),
+                ScreenshotItem.Resource(R.drawable.vk_dzen),
+                ScreenshotItem.Resource(R.drawable.vk_marusya),
+                ScreenshotItem.Resource(R.drawable.vk_sferum)
+            )
+            "2" -> listOf(
+                ScreenshotItem.Resource(R.drawable.vk_music)
+            )
+            "3" -> emptyList()
+            "4" -> listOf(
+                ScreenshotItem.Invalid
+            )
+            else -> listOf(
+                ScreenshotItem.Resource(R.drawable.vk_play),
+                ScreenshotItem.Resource(R.drawable.vk_video),
+                ScreenshotItem.Resource(R.drawable.vk_mail)
+            )
+        }
     }
 
     private fun observeAppDetails() {
@@ -69,6 +101,44 @@ class AppDetailsViewModel @Inject constructor(
         if (appId.isEmpty()) return
         viewModelScope.launch {
             appDetailsRepository.toggleWishlist(appId)
+        }
+    }
+
+    fun openScreenshot(index: Int) {
+        _state.update { currentState ->
+            if (currentState is AppDetailsState.Content && index in currentState.screenshots.indices) {
+                currentState.copy(selectedScreenshotIndex = index)
+            } else currentState
+        }
+    }
+
+    fun closeScreenshot() {
+        _state.update { currentState ->
+            if (currentState is AppDetailsState.Content) {
+                currentState.copy(selectedScreenshotIndex = null)
+            } else currentState
+        }
+    }
+
+    fun nextScreenshot() {
+        _state.update { currentState ->
+            if (currentState is AppDetailsState.Content) {
+                val currentIndex = currentState.selectedScreenshotIndex ?: return@update currentState
+                if (currentIndex < currentState.screenshots.size - 1) {
+                    currentState.copy(selectedScreenshotIndex = currentIndex + 1)
+                } else currentState
+            } else currentState
+        }
+    }
+
+    fun previousScreenshot() {
+        _state.update { currentState ->
+            if (currentState is AppDetailsState.Content) {
+                val currentIndex = currentState.selectedScreenshotIndex ?: return@update currentState
+                if (currentIndex > 0) {
+                    currentState.copy(selectedScreenshotIndex = currentIndex - 1)
+                } else currentState
+            } else currentState
         }
     }
 
